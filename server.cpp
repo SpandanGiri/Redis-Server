@@ -9,8 +9,56 @@ using namespace std;
 int read_full(int fd,char* buff,int n){
 
     while(n>0){
-        
+        ssize_t rv = read(fd,buff,n);
+        if(rv<=0)    return -1;
+        buff+=rv;
+        n-=rv;
     }
+
+    return 0;
+
+}
+
+int write_full(int fd,char* buff,int n){
+
+    while(n>0){
+        ssize_t rv = write(fd,buff,n);
+        if(rv<=0)    return -1;
+        buff+=rv;
+        n-=rv;
+    }
+
+    return 0;
+
+}
+
+
+int oneRequest(int clientSocket){
+
+    //read 4 bytes  for len of msg
+
+    int len=0;
+    char headerBuffer[4] = {0};
+
+    if(read_full(clientSocket,headerBuffer,4)<0)    return -1;
+
+    uint32_t len=0;
+    memcpy(&len,headerBuffer,4);
+
+    char msg[4096]={0};
+
+    if(read_full(clientSocket,msg,len)<0){
+        return -1;
+    }
+    cout << "Client : " << msg << endl;
+
+    char * successRespone = "Msg Received";
+    uint32_t respLen = strlen(successRespone);
+
+    if(write_full(clientSocket,(char*)&respLen,4)<0)    return -1;
+    if(write_full(clientSocket,successRespone,respLen)<0)   return -1;
+
+    return 0;
 
 }
 
@@ -39,15 +87,12 @@ int main()
             cerr<<"Failed to accept client connection "<<endl;
             continue;
         }
-        char buffer[1024] = { 0 };
-        unsigned int bytesRead = recv(clientSocket, buffer, sizeof(buffer), 0);
-
-        if(bytesRead>0){
-            cout << "Message from client: " << buffer << endl;
-        }
-        else if(bytesRead==0)   cout<<"client disconnected"<<endl; 
-        else{
-            cerr << "Socket read error" << endl;
+        
+        while(true){
+            int err = oneRequest(clientSocket);
+            if(err<0){
+                break;
+            }
         }
 
         close(clientSocket);
