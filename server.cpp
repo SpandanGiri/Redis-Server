@@ -19,7 +19,7 @@ int read_full(int fd,char* buff,int n){
 
 }
 
-int write_full(int fd,char* buff,int n){
+int write_full(int fd,const char* buff,int n){
 
     while(n>0){
         ssize_t rv = write(fd,buff,n);
@@ -37,12 +37,11 @@ int oneRequest(int clientSocket){
 
     //read 4 bytes  for len of msg
 
-    int len=0;
+    uint32_t len=0;
     char headerBuffer[4] = {0};
 
     if(read_full(clientSocket,headerBuffer,4)<0)    return -1;
 
-    uint32_t len=0;
     memcpy(&len,headerBuffer,4);
 
     char msg[4096]={0};
@@ -52,7 +51,7 @@ int oneRequest(int clientSocket){
     }
     cout << "Client : " << msg << endl;
 
-    char * successRespone = "Msg Received";
+    const char * successRespone = "Msg Received";
     uint32_t respLen = strlen(successRespone);
 
     if(write_full(clientSocket,(char*)&respLen,4)<0)    return -1;
